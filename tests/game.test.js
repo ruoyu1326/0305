@@ -136,6 +136,24 @@ describe('TetrisGame', () => {
     expect(game.currentPosition.col).toBe(initialCol + 1);
   });
 
+  test('should not move piece left beyond boundary', () => {
+    game.currentPiece = new Piece('I');
+    game.currentPosition = { row: 0, col: 0 };
+
+    const moved = game.moveLeft();
+    expect(moved).toBe(false);
+    expect(game.currentPosition.col).toBe(0);
+  });
+
+  test('should not move piece right beyond boundary', () => {
+    game.currentPiece = new Piece('I');
+    game.currentPosition = { row: 0, col: game.board.width - game.currentPiece.shape[0].length };
+
+    const moved = game.moveRight();
+    expect(moved).toBe(false);
+    expect(game.currentPosition.col).toBe(game.board.width - game.currentPiece.shape[0].length);
+  });
+
   test('should move piece down', () => {
     const initialRow = game.currentPosition.row;
     game.moveDown();
@@ -146,6 +164,15 @@ describe('TetrisGame', () => {
     const originalRotation = game.currentPiece.rotation;
     game.rotatePiece();
     expect(game.currentPiece.rotation).toBeGreaterThan(originalRotation);
+  });
+
+  test('should reject rotation when position is invalid', () => {
+    game.currentPiece = new Piece('I');
+    game.currentPosition = { row: game.board.height - 1, col: 0 };
+
+    const rotated = game.rotatePiece();
+    expect(rotated).toBe(false);
+    expect(game.currentPiece.rotation).toBe(0);
   });
 
   test('should drop piece to bottom', () => {
@@ -178,6 +205,35 @@ describe('TetrisGame', () => {
     expect(game.score).toBe(0);
     expect(game.level).toBe(1);
     expect(game.gameOver).toBe(false);
+  });
+
+  test('should mark game over when next piece cannot spawn', () => {
+    game.currentPiece = new Piece('O');
+    game.currentPosition = { row: 10, col: 0 };
+    game.nextPiece = new Piece('O');
+
+    const spawnCol = Math.floor(game.board.width / 2) - 1;
+    game.board.grid[0][spawnCol] = '#f0a000';
+    game.board.grid[0][spawnCol + 1] = '#f0a000';
+
+    game.placePiece();
+    expect(game.gameOver).toBe(true);
+  });
+
+  test('should skip update when game is paused', () => {
+    game.paused = true;
+    game.dropCounter = 0;
+
+    game.update(2000);
+    expect(game.dropCounter).toBe(0);
+  });
+
+  test('should reset drop counter after automatic drop', () => {
+    const initialRow = game.currentPosition.row;
+    game.update(2000);
+
+    expect(game.currentPosition.row).toBeGreaterThan(initialRow);
+    expect(game.dropCounter).toBe(0);
   });
 
   test('should calculate points for cleared lines', () => {
